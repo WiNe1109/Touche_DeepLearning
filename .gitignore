@@ -1,0 +1,22 @@
+# Virtual environments and Python cache
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Large datasets and pretrained embeddings (download separately)
+data/train/
+data/glove/
+
+# Large model checkpoints and prediction arrays from research runs
+outputs_research/models/
+outputs_research/preds/
+
+# LaTeX build artifacts
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
