@@ -1,7 +1,9 @@
 torch>=2.1
-numpy
-pandas
-scikit-learn>=1.3
-matplotlib
-nltk
+numpy>=2.0
+pandas>=2.2
+scikit-learn>=1.5
+matplotlib>=3.9
+nltk>=3.9
 jupyter
+ipykernel
+nbconvert

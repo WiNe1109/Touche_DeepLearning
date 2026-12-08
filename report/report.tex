@@ -1,301 +1,238 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[conference]{IEEEtran}
 
-\usepackage[top=1in, bottom=1in, left=1in, right=1in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage[scaled=0.95]{helvet}
-\renewcommand{\familydefault}{\sfdefault}
-
-\usepackage{amsmath, amssymb}
-\usepackage{microtype}
-\usepackage{needspace}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
 \usepackage{graphicx}
-\usepackage{array}
-\usepackage{colortbl}
-\usepackage{xcolor}
 \usepackage{enumitem}
-\usepackage{float}
-\usepackage{caption}
-\usepackage{subcaption}
+\usepackage{microtype}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, fit, shapes.geometric}
-\usepackage[plainpages=false, pdfpagelabels]{hyperref}
+\usetikzlibrary{arrows.meta, positioning}
+\usepackage[hidelinks]{hyperref}
 
-\hypersetup{
-    colorlinks=true,
-    linkcolor=black,
-    urlcolor=blue!70!black,
-    citecolor=black
-}
-
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{6pt}
 \setlength{\emergencystretch}{1.5em}
-\linespread{1.15}
-
-\definecolor{tblhdr}{HTML}{D9D9D9}
-\renewcommand{\arraystretch}{1.28}
-
-% Bold lettered section headings matching the proposal style (never orphaned)
-\newcommand{\reportsec}[1]{%
-    \needspace{5\baselineskip}%
-    \vspace{10pt}%
-    {\large\bfseries #1\par}%
-    \nopagebreak\vspace{2pt}%
-}
-\newcommand{\reportsub}[1]{%
-    \needspace{4\baselineskip}%
-    \vspace{6pt}%
-    {\normalsize\bfseries #1\par}%
-    \nopagebreak\vspace{1pt}%
-}
-
-\captionsetup{font={small,it}, labelfont={small,bf}, skip=6pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{8pt plus 2pt minus 2pt}
 
 \begin{document}
 
-% ============================================================================
-% COVER PAGE (Matches Proposal Page 1)
-% ============================================================================
-\begin{titlepage}
-    \pagenumbering{roman}
-    \thispagestyle{empty}
-    \centering
-    \vspace*{0.6cm}
-    {\Large\bfseries
-    Reading Politics from Speech: Identifying Ideology and\\[4pt]
-    Power in Parliamentary Debates with Deep Learning Models\\[4pt]
-    Built from Scratch\par}
-    \vspace{0.35cm}
-    {\normalsize Final Project Report\par}
+\title{Reading Politics from Speech: Identifying Ideology and Power in Parliamentary Debates with Deep Learning Models Built from Scratch}
 
-    \vfill
-    \includegraphics[width=0.52\textwidth]{ugm_logo_bw.png}
-    \vfill
+\author{
+\IEEEauthorblockN{Yusuf Imantaka Bastari}
+\IEEEauthorblockA{Student ID: 24/532731/PA/22530\\
+Universitas Gadjah Mada\\
+Yogyakarta, Indonesia}
+\and
+\IEEEauthorblockN{Aditya Evan Rahmadani}
+\IEEEauthorblockA{Student ID: 24/536755/PA/22771\\
+Universitas Gadjah Mada\\
+Yogyakarta, Indonesia}
+\and
+\IEEEauthorblockN{Khrisna Dwi Haryanto}
+\IEEEauthorblockA{Student ID: 24/546482/PA/23198\\
+Universitas Gadjah Mada\\
+Yogyakarta, Indonesia}
+}
 
-    {\normalsize
-    Prepared by:\\[6pt]
-    \textbf{Yusuf Imantaka Bastari}\\
-    {[24/532731/PA/22530]}\\[4pt]
-    \textbf{Aditya Evan Rahmadani}\\
-    {[24/536755/PA/22771]}\\[4pt]
-    \textbf{Khrisna Dwi Haryanto}\\
-    {[24/546482/PA/23198]}\par}
-    \vspace*{0.8cm}
-\end{titlepage}
-\pagenumbering{arabic}
+\maketitle
+
+\begin{abstract}
+We build and compare neural text classifiers trained from scratch in PyTorch for Task 2 of the Touch\'{e} lab at CLEF 2024: Ideology (left vs right) and Power (opposition vs coalition) Identification in Parliamentary Debates. Using automatic English translations from four European parliaments (Austria, Denmark, the United Kingdom, and the Netherlands), we inspect raw data quality, remove markup tags, and enforce a leakage-free 80/10/10 split grouped by speaker with train-only vocabularies. Across three random seeds, we evaluate a classical TF-IDF and logistic regression baseline (\texttt{B0}) against four neural architectures built from scratch: Text CNN (\texttt{M1}), BiLSTM (\texttt{M2}), BiLSTM with additive attention (\texttt{M3}), and a Hierarchical Attention Network (\texttt{M4}). We then run error analysis and targeted ablations on attention, sentence hierarchy, GloVe 100d initialization, and input length (128, 256, and 512 words). Results show that \texttt{B0} reaches the highest macro-F1 overall (69.18\% orientation; 73.14\% power), while \texttt{M3 + GloVe} leads all scratch neural models (66.50\% orientation; 70.04\% power). Additive attention delivers the largest neural gain (+6.31 pp orientation; +5.24 pp power), sentence hierarchy (\texttt{M4}) trains twice as fast and improves long-speech classification (+2.55 pp on the longest power quartile), GloVe improves score and halves seed variance, and power position is consistently easier to predict than ideology across every model.
+\end{abstract}
+
+\begin{IEEEkeywords}
+parliamentary debates, political ideology, power identification, text classification, additive attention, hierarchical attention networks, GloVe embeddings
+\end{IEEEkeywords}
 
 % ============================================================================
-% A. PROBLEM DEFINITION, STATEMENT, OBJECTIVES, AND RESEARCH QUESTIONS
+\section{Problem Definition, Statement, and Research Questions}
 % ============================================================================
-\reportsec{A. Problem Definition, Problem Statement, and Research Questions}
 
-\reportsub{Problem Definition}
-This project solves Task 2 of the Touch\'{e} lab at CLEF 2024: ``Ideology and Power Identification in Parliamentary Debates''. Given the automatic English translation (\texttt{text\_en}) of a parliamentary speech, we train binary classifiers to answer two questions:
-\begin{enumerate}[leftmargin=1.8em, itemsep=2pt, topsep=3pt]
+\subsection{Problem Definition}
+This project addresses Task 2 of the Touch\'{e} lab at CLEF 2024: ``Ideology and Power Identification in Parliamentary Debates''~\cite{kiesel2024,coltekin2024}. Given the automatic English translation (\texttt{text\_en}) of a parliamentary speech, we train binary classifiers to answer two questions:
+\begin{enumerate}[leftmargin=1.4em, itemsep=1pt, topsep=2pt]
     \item \textbf{Orientation (Ideology):} Does the speaker belong to a \textbf{left} (\texttt{0}) or \textbf{right} (\texttt{1}) political party?
     \item \textbf{Power:} Does the speaker belong to an \textbf{opposition} (\texttt{0}) or \textbf{coalition / governing} (\texttt{1}) party?
 \end{enumerate}
 
 We use speeches from four European parliaments: Austria (\texttt{at}), Denmark (\texttt{dk}), the United Kingdom (\texttt{gb}), and the Netherlands (\texttt{nl}). For each subtask, we train one model on all four parliaments combined and report results overall and per parliament.
 
-\reportsub{Problem Statement}
-Political classification from speech text is difficult for three main reasons. First, speakers on both sides debate the same policy topics and use similar parliamentary language. Second, many speeches are long (often more than 500 words), and political cues can appear anywhere in the speech. Third, the signal often depends on how a speaker frames an issue rather than on a single keyword.
+\subsection{Problem Statement}
+Political classification from speech text is difficult for three main reasons. First, speakers on both sides debate the same policy topics and use similar parliamentary language. Second, many speeches are long (often more than 500 words), and political cues can appear anywhere in the speech. Third, the signal often depends on how a speaker frames an issue rather than on a single keyword. In the 2024 shared task, a CNN submission reached 0.676 F1 on power and 0.632 F1 on orientation~\cite{gerber2024}.
 
-Per course rules, we do not fine-tune pretrained language models such as BERT. We build and train every neural model from scratch in PyTorch on the same splits and vocabulary. This controlled setup isolates the contribution of each architectural component.
+Per course rules, we do not fine-tune pretrained language models such as BERT. We build and train every neural model from scratch in PyTorch on the same splits and vocabulary. This controlled design isolates what each neural component adds.
 
-\reportsub{Objectives}
-\begin{enumerate}[leftmargin=1.8em, itemsep=2pt, topsep=3pt]
+\subsection{Objectives}
+\begin{enumerate}[leftmargin=1.4em, itemsep=1pt, topsep=2pt]
     \item Inspect the raw Touch\'{e} 2024 data and clean it based on observed data issues.
     \item Split the data into train, validation, and test sets grouped by speaker to prevent data leakage.
-    \item Train a classical TF-IDF and logistic regression baseline (\texttt{B0}) and four neural models from scratch in PyTorch: Text CNN (\texttt{M1}), BiLSTM (\texttt{M2}), BiLSTM with attention (\texttt{M3}), and a Hierarchical Attention Network (\texttt{M4}).
-    \item Evaluate every model on both subtasks with macro-F1 across three random seeds.
-    \item Run baseline error analysis, inspect attention weights, and run ablations on attention, hierarchy, GloVe word embeddings, and input length.
-    \item Combine all results to answer the five research questions below.
+    \item Train a TF-IDF and logistic regression baseline (\texttt{B0}) and four neural models from scratch: Text CNN (\texttt{M1}), BiLSTM (\texttt{M2}), BiLSTM with attention (\texttt{M3}), and a Hierarchical Attention Network (\texttt{M4}).
+    \item Evaluate all models on both subtasks with macro-F1 across three random seeds.
+    \item Run baseline error analysis, inspect attention weights, and run ablations on attention, hierarchy, GloVe embeddings, and input length.
+    \item Combine all evidence to answer five research questions.
 \end{enumerate}
 
-\reportsub{Research Questions}
-\begin{enumerate}[leftmargin=1.8em, itemsep=2pt, topsep=3pt]
-    \item Which architecture reaches the highest macro-F1 on orientation and on power, and does it beat the TF-IDF baseline?
-    \item Does attention improve classification, or does it mainly make the model easier to interpret?
-    \item Does reading a speech as sentences (HAN) work better than reading it as one long sequence, especially for long speeches?
-    \item How much does starting the embedding layer with GloVe vectors help compared with random weights?
-    \item Is power position (coalition vs opposition) easier or harder to predict than ideology (left vs right), and why?
+\subsection{Research Questions}
+\begin{enumerate}[leftmargin=1.4em, itemsep=1pt, topsep=2pt]
+    \item \textbf{RQ1:} Which architecture reaches the highest macro-F1 on orientation and on power, and does it beat the TF-IDF baseline?
+    \item \textbf{RQ2:} Does attention improve classification, or does it mainly make the model easier to interpret?
+    \item \textbf{RQ3:} Does reading a speech as sentences (HAN) work better than reading it as one long sequence, especially for long speeches?
+    \item \textbf{RQ4:} How much does starting the embedding layer with GloVe vectors help compared with random weights?
+    \item \textbf{RQ5:} Is power position (coalition vs opposition) easier or harder to predict than ideology (left vs right), and why?
 \end{enumerate}
 
 % ============================================================================
-% B. EXPLORATORY DATA ANALYSIS (EDA)
+\section{Exploratory Data Analysis}
 % ============================================================================
-\reportsec{B. Exploratory Data Analysis}
 
-We use the official Touch\'{e} 2024 training data from Zenodo (CC BY 4.0), sourced from ParlaMint 4.0 corpora. Each tab-separated file contains six fields (Table~\ref{tab:schema}).
+We use the official Touch\'{e} 2024 training release on Zenodo (CC BY 4.0) derived from ParlaMint 4.0~\cite{morkevicius2024}. Each tab-separated file has six fields (Table~\ref{tab:schema}).
 
-\begin{table}[H]
+\begin{table}[!t]
 \centering
-\begin{tabular}{|l|p{11.6cm}|}
-\hline
-\rowcolor{tblhdr} \textbf{Field} & \textbf{Description} \\
-\hline
-\texttt{id} & Unique ID of the speech \\
-\hline
-\texttt{speaker} & Anonymized speaker ID; one speaker can give many speeches \\
-\hline
-\texttt{sex} & Binary sex of the speaker, where known \\
-\hline
-\texttt{text} & Original transcribed speech in the parliament's language \\
-\hline
-\texttt{text\_en} & Automatic English translation of the speech \\
-\hline
-\texttt{label} & \texttt{0} or \texttt{1}: left/right for orientation; opposition/coalition for power \\
-\hline
-\end{tabular}
-\caption{Schema of the Touch\'{e} 2024 training files.}
+\caption{Schema of the Touch\'{e} 2024 Training Files}
 \label{tab:schema}
-\end{table}
-
-We load all eight TSV files (\texttt{at}, \texttt{dk}, \texttt{gb}, \texttt{nl} across both subtasks) with standard TSV quoting and inspect table shapes, missing values, duplicates, markup tags, speaker counts, class ratios, and speech lengths. Across all eight files, we observe \textbf{zero missing values}, \textbf{zero invalid labels}, \textbf{zero duplicate IDs}, and \textbf{zero duplicate texts}. Table~\ref{tab:eda} and Figure~\ref{fig:eda} show the raw dataset statistics.
-
-\begin{table}[H]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{|l|c|r|r|c|c|r|r|r|r|}
-\hline
-\rowcolor{tblhdr}
-\textbf{Task} & \textbf{Parl.} & \textbf{Speeches} & \textbf{Speakers} & \textbf{Max/Spk.} & \textbf{Label 1} & \textbf{Med. W} & \textbf{P90 W} & \textbf{Max W} & \textbf{$>$512 W} \\
-\hline
-Orientation & \texttt{at} & 7,879 & 443 & 20 & 0.674 & 504 & 971 & 3,142 & 48.7\% \\
-\hline
-Orientation & \texttt{dk} & 3,069 & 178 & 20 & 0.429 & 346 & 952 & 3,466 & 32.3\% \\
-\hline
-Orientation & \texttt{gb} & 24,239 & 1,404 & 20 & 0.512 & 243 & 1,040 & 3,540 & 32.3\% \\
-\hline
-Orientation & \texttt{nl} & 5,657 & 323 & 20 & 0.616 & 287 & 1,184 & 3,298 & 32.2\% \\
-\hline
-\textbf{Total} & \textbf{4} & \textbf{40,844} & \textbf{2,348} & \textbf{20} & \textbf{0.551} & \textbf{---} & \textbf{---} & \textbf{3,540} & \textbf{---} \\
-\hline
-Power & \texttt{at} & 15,971 & 789 & 40 & 0.412 & 527 & 1,045 & 3,065 & 52.0\% \\
-\hline
-Power & \texttt{dk} & 5,493 & 297 & 29 & 0.628 & 379 & 1,037 & 3,617 & 36.4\% \\
-\hline
-Power & \texttt{gb} & 33,257 & 1,930 & 40 & 0.564 & 270 & 1,059 & 3,493 & 33.9\% \\
-\hline
-Power & \texttt{nl} & 7,906 & 526 & 28 & 0.415 & 281 & 1,131 & 3,251 & 30.2\% \\
-\hline
-\textbf{Total} & \textbf{4} & \textbf{62,627} & \textbf{3,542} & \textbf{40} & \textbf{0.512} & \textbf{---} & \textbf{---} & \textbf{3,617} & \textbf{---} \\
-\hline
+\begin{tabular}{@{}lp{5.8cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Description} \\
+\midrule
+\texttt{id} & Unique ID of the speech \\
+\texttt{speaker} & Anonymized speaker ID; one speaker can give many speeches \\
+\texttt{sex} & Binary sex of the speaker, where known \\
+\texttt{text} & Original speech in the parliament's language \\
+\texttt{text\_en} & Automatic English translation of the speech \\
+\texttt{label} & \texttt{0}/\texttt{1}: left/right (orientation); opposition/coalition (power) \\
+\bottomrule
 \end{tabular}
-\caption{Raw EDA statistics per parliament across both subtasks (W = words per speech).}
-\label{tab:eda}
 \end{table}
 
-\begin{figure}[H]
+We load all eight TSV files (\texttt{at}, \texttt{dk}, \texttt{gb}, \texttt{nl} for both subtasks) with standard TSV quoting and check table shapes, missing values, invalid labels, duplicates, markup tags, speaker counts, class ratios, and speech lengths. Across all eight files, we find \textbf{zero missing values}, \textbf{zero invalid labels}, \textbf{zero duplicate IDs}, and \textbf{zero duplicate texts}. Table~\ref{tab:eda} and Fig.~\ref{fig:eda} report the raw EDA statistics.
+
+\begin{table*}[!t]
+\centering
+\caption{Raw Exploratory Data Analysis Statistics per Parliament Across Both Subtasks (W = Words per Speech)}
+\label{tab:eda}
+\begin{tabular}{@{}lcrrccrrrr@{}}
+\toprule
+\textbf{Task} & \textbf{Parl.} & \textbf{Speeches} & \textbf{Speakers} & \textbf{Max/Spk.} & \textbf{Share Label 1} & \textbf{Med. W} & \textbf{P90 W} & \textbf{Max W} & \textbf{$>$512 W} \\
+\midrule
+Orientation & \texttt{at} & 7,879 & 443 & 20 & 0.674 & 504 & 971 & 3,142 & 48.7\% \\
+Orientation & \texttt{dk} & 3,069 & 178 & 20 & 0.429 & 346 & 952 & 3,466 & 32.3\% \\
+Orientation & \texttt{gb} & 24,239 & 1,404 & 20 & 0.512 & 243 & 1,040 & 3,540 & 32.3\% \\
+Orientation & \texttt{nl} & 5,657 & 323 & 20 & 0.616 & 287 & 1,184 & 3,298 & 32.2\% \\
+\textbf{Orientation Total} & \textbf{4} & \textbf{40,844} & \textbf{2,348} & \textbf{20} & \textbf{0.551} & --- & --- & \textbf{3,540} & --- \\
+\midrule
+Power & \texttt{at} & 15,971 & 789 & 40 & 0.412 & 527 & 1,045 & 3,065 & 52.0\% \\
+Power & \texttt{dk} & 5,493 & 297 & 29 & 0.628 & 379 & 1,037 & 3,617 & 36.4\% \\
+Power & \texttt{gb} & 33,257 & 1,930 & 40 & 0.564 & 270 & 1,059 & 3,493 & 33.9\% \\
+Power & \texttt{nl} & 7,906 & 526 & 28 & 0.415 & 281 & 1,131 & 3,251 & 30.2\% \\
+\textbf{Power Total} & \textbf{4} & \textbf{62,627} & \textbf{3,542} & \textbf{40} & \textbf{0.512} & --- & --- & \textbf{3,617} & --- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
     \centering
-    \includegraphics[width=0.98\textwidth]{../outputs_research/eda_overview.png}
-    \caption{Raw speech counts, class balance per parliament, and word-length distributions with 128, 256, and 512-word reference lines.}
+    \includegraphics[width=0.82\textwidth]{../outputs/eda_overview.png}
+    \caption{Raw speech counts, class balance per parliament, and speech word-length distributions with 128, 256, and 512-word cutoffs.}
     \label{fig:eda}
-\end{figure}
+\end{figure*}
 
 % ============================================================================
-% C. EDA FINDINGS AND DATA PREPROCESSING
+\section{EDA Findings and Data Preprocessing}
 % ============================================================================
-\reportsec{C. EDA Findings and Data Preprocessing}
 
-\reportsub{Key EDA Findings}
-\begin{itemize}[leftmargin=1.6em, itemsep=2pt, topsep=2pt]
-    \item \textbf{Clean fields under standard TSV quoting:} All eight files have zero missing values, zero invalid labels, and zero duplicate IDs or texts when parsed with standard quoting.
-    \item \textbf{Quoted multiline rows in Austria:} The original-language \texttt{text} field in Austria (\texttt{at}) contains quoted multiline speeches. Naive line splitting breaks those rows, so we must read files with standard CSV quoting.
-    \item \textbf{Markup tags inside \texttt{text\_en}:} Two non-word tags appear heavily in \texttt{text\_en}: \texttt{<p>} (140,270 times in orientation; 211,783 times in power) and \texttt{<PARTY>} (29,668 times in orientation; 46,496 times in power). Without cleaning, tokenization turns \texttt{<p>} into a fake word \texttt{p}.
-    \item \textbf{Large size gap across parliaments:} The UK (\texttt{gb}) makes up more than half of all raw speeches in both tasks, while Denmark (\texttt{dk}) and the Netherlands (\texttt{nl}) are much smaller.
-    \item \textbf{Class imbalance across parliaments:} Class ratios vary sharply by country and reverse direction on power (\texttt{dk} and \texttt{gb} lean toward coalition; \texttt{at} and \texttt{nl} lean toward opposition).
-    \item \textbf{High speaker repetition:} One speaker gives up to 20 speeches in orientation and up to 40 speeches in power. A random speech split would leak politicians across train and test sets.
+\subsection{Key EDA Findings}
+\begin{itemize}[leftmargin=1.3em, itemsep=1pt, topsep=2pt]
+    \item \textbf{Clean fields with standard TSV quoting:} All eight files contain zero missing values, zero invalid labels, and zero duplicate IDs or texts under standard CSV quoting.
+    \item \textbf{Quoted multiline fields in Austria:} The original-language \texttt{text} field in \texttt{at} contains quoted multiline blocks. Naive line splitting breaks those rows, so standard TSV quoting is required.
+    \item \textbf{Markup tags in \texttt{text\_en}:} Two non-word tags appear often: \texttt{<p>} (140,270 times in orientation; 211,783 in power) and \texttt{<PARTY>} (29,668 in orientation; 46,496 in power). Without cleaning, tokenization turns \texttt{<p>} into a fake word \texttt{p}.
+    \item \textbf{Parliament size skew:} The UK (\texttt{gb}) makes up more than half of all raw speeches in both tasks, while Denmark (\texttt{dk}) and the Netherlands (\texttt{nl}) are much smaller.
+    \item \textbf{Class imbalance across countries:} Class ratios differ by parliament and flip direction on power (\texttt{dk} and \texttt{gb} lean coalition; \texttt{at} and \texttt{nl} lean opposition).
+    \item \textbf{Speaker repetition:} One politician gives up to 20 speeches in orientation and up to 40 in power, creating severe leakage risk under random splitting.
     \item \textbf{Long speeches:} Between 30.2\% and 52.0\% of speeches exceed 512 words, with 90th-percentile lengths near 1,000 words.
 \end{itemize}
 
-\reportsub{Data Preprocessing Actions}
-Based directly on the EDA findings, we apply five clean preprocessing steps:
-\begin{itemize}[leftmargin=1.6em, itemsep=2pt, topsep=2pt]
-    \item \textbf{Keep valid rows only:} Filter rows to valid binary labels (\texttt{0}, \texttt{1}) and non-empty \texttt{text\_en} as a safety check.
-    \item \textbf{Remove markup tags:} Replace \texttt{<p>} with ``\texttt{. }'' so sentence splitting keeps paragraph boundaries, and remove \texttt{<PARTY>} tags. Verification confirmed zero remaining markup tags.
-    \item \textbf{Normalize text and whitespace:} Collapse repeated whitespace into single spaces, lowercase text, and extract word tokens with \texttt{[a-z0-9]+(?:'[a-z]+)?}.
-    \item \textbf{Balance parliament volume:} Cap each parliament at 6,000 speeches (random seed 42) so \texttt{gb} does not dominate training. This yields \textbf{20,726} orientation speeches (\texttt{at} 6,000; \texttt{dk} 3,069; \texttt{gb} 6,000; \texttt{nl} 5,657) and \textbf{23,493} power speeches (\texttt{at} 6,000; \texttt{dk} 5,493; \texttt{gb} 6,000; \texttt{nl} 6,000).
-    \item \textbf{Defer vocabulary and TF-IDF fitting until after splitting:} Build vocabularies, class weights, and TF-IDF matrices on the training split only to guarantee zero data leakage.
+\subsection{Preprocessing Actions}
+Based directly on the EDA findings, we apply five steps:
+\begin{itemize}[leftmargin=1.3em, itemsep=1pt, topsep=2pt]
+    \item \textbf{Filter valid rows:} Keep only rows with binary labels (\texttt{0}/\texttt{1}) and non-empty \texttt{text\_en}.
+    \item \textbf{Remove markup tags:} Replace \texttt{<p>} with ``\texttt{. }'' to keep paragraph boundaries for sentence splitting, and remove \texttt{<PARTY>} tags. Verification confirmed zero leftover tags.
+    \item \textbf{Normalize text and tokenize:} Collapse repeated spaces, lowercase text, and extract word tokens with \texttt{[a-z0-9]+(?:'[a-z]+)?}.
+    \item \textbf{Balance parliament volume:} Cap each parliament at 6,000 speeches (seed 42) so \texttt{gb} does not dominate training. This produces \textbf{20,726} orientation speeches (\texttt{at} 6,000; \texttt{dk} 3,069; \texttt{gb} 6,000; \texttt{nl} 5,657) and \textbf{23,493} power speeches (\texttt{at} 6,000; \texttt{dk} 5,493; \texttt{gb} 6,000; \texttt{nl} 6,000).
+    \item \textbf{Defer vocabulary and TF-IDF fitting:} Fit all vocabularies, class weights, and TF-IDF matrices strictly on the training split after splitting.
 \end{itemize}
 
 % ============================================================================
-% D. DATA SPLITTING (LEAKAGE-FREE)
+\section{Data Splitting}
 % ============================================================================
-\reportsec{D. Data Splitting}
 
-The official Touch\'{e} 2024 release has no validation split and no public test labels. To answer the research questions cleanly without adding K-Fold complexity, we use a single \textbf{80\% train / 10\% validation / 10\% test} split grouped by speaker (\texttt{parliament + speaker}) via \texttt{GroupShuffleSplit} in two steps:
-\begin{enumerate}[leftmargin=1.8em, itemsep=2pt, topsep=2pt]
-    \item Split 80\% of speakers into \textbf{train} and 20\% into a temporary holdout set (\texttt{random\_state=42}).
-    \item Split the holdout set evenly (50/50) by speaker into \textbf{validation} and \textbf{test} (\texttt{random\_state=42}).
+The training release provides no validation split and no public test labels. To answer the research questions cleanly without K-Fold complexity, we use a single \textbf{80\% train / 10\% validation / 10\% test} split grouped by speaker (\texttt{parliament + speaker}) via \texttt{GroupShuffleSplit} in two steps:
+\begin{enumerate}[leftmargin=1.4em, itemsep=1pt, topsep=2pt]
+    \item Assign 80\% of speakers to \textbf{train} and 20\% to a temporary holdout set (\texttt{random\_state=42}).
+    \item Split the holdout set 50/50 by speaker into \textbf{validation} and \textbf{test} (\texttt{random\_state=42}).
 \end{enumerate}
 
-Automated assertions verified \textbf{zero speaker overlap} between train, validation, and test splits on both subtasks (Table~\ref{tab:splits}). Immediately after splitting, we build the word vocabulary strictly from the training split (\texttt{min\_freq=3}, \texttt{max\_vocab=30,000}, \texttt{<pad>=0}, \texttt{<unk>=1}), giving \textbf{28,747} words for orientation and \textbf{30,000} words for power. Flat encoders receive sequences padded or truncated to 512 words; HAN splits each speech with NLTK into up to 32 sentences of 32 words each. Training-only class weights $\omega_c = N / (2 N_c)$ are $[1.149, 0.886]$ for orientation and $[1.040, 0.963]$ for power.
+Assertions confirmed \textbf{zero speaker overlap} across all pairs of splits on both tasks (Table~\ref{tab:splits}). After splitting, we build the vocabulary from the training split only (\texttt{min\_freq=3}, \texttt{max\_vocab=30,000}, \texttt{<pad>=0}, \texttt{<unk>=1}), giving \textbf{28,747} words for orientation and \textbf{30,000} for power. Flat encoders receive sequences padded or truncated to 512 words; HAN splits each speech with NLTK into up to 32 sentences of 32 words each. Training-only class weights $\omega_c = N / (2 N_c)$ are $[1.149, 0.886]$ for orientation and $[1.040, 0.963]$ for power.
 
-\begin{table}[H]
+\begin{table}[!t]
 \centering
-\begin{tabular}{|l|l|r|r|r|c|}
-\hline
-\rowcolor{tblhdr} \textbf{Task} & \textbf{Split} & \textbf{Speeches} & \textbf{Share (\%)} & \textbf{Unique Speakers} & \textbf{Share Label 1} \\
-\hline
-Orientation & Train & 16,543 & 79.8 & 1,808 & 0.565 \\
-\hline
-Orientation & Validation & 1,958 & 9.4 & 226 & 0.612 \\
-\hline
-Orientation & Test & 2,225 & 10.7 & 226 & 0.621 \\
-\hline
-Power & Train & 18,686 & 79.5 & 2,658 & 0.519 \\
-\hline
-Power & Validation & 2,328 & 9.9 & 332 & 0.488 \\
-\hline
-Power & Test & 2,479 & 10.6 & 333 & 0.441 \\
-\hline
-\end{tabular}
-\caption{Speaker-grouped 80/10/10 split statistics with verified zero speaker overlap.}
+\caption{Leakage-Free Speaker-Grouped 80/10/10 Split Statistics}
 \label{tab:splits}
+\begin{tabular}{@{}llrrrc@{}}
+\toprule
+\textbf{Task} & \textbf{Split} & \textbf{Speeches} & \textbf{Share} & \textbf{Speakers} & \textbf{Lbl 1} \\
+\midrule
+Orient. & Train & 16,543 & 79.8\% & 1,808 & 0.565 \\
+Orient. & Val & 1,958 & 9.4\% & 226 & 0.612 \\
+Orient. & Test & 2,225 & 10.7\% & 226 & 0.621 \\
+\midrule
+Power & Train & 18,686 & 79.5\% & 2,658 & 0.519 \\
+Power & Val & 2,328 & 9.9\% & 332 & 0.488 \\
+Power & Test & 2,479 & 10.6\% & 333 & 0.441 \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 % ============================================================================
-% E. MODEL DEFINITION, METRICS, AND BASELINE RESULTS
+\section{Model Definition, Metrics, and Baseline Results}
 % ============================================================================
-\reportsec{E. Model Definition, Metrics, and Baseline Results}
 
-Every model uses the same cleaned data, speaker-grouped splits, vocabulary, and 100-dimensional embeddings. Figure~\ref{fig:pipeline} shows the full workflow from raw TSV files to ablation analysis.
+\subsection{Pipeline and Model Ladder}
+All models share the same cleaned text, speaker-grouped splits, vocabulary, and 100-dimensional embeddings (Fig.~\ref{fig:pipeline}). Table~\ref{tab:ladder} lists the five architectures: classical TF-IDF + Logistic Regression (\texttt{B0}), Text CNN (\texttt{M1})~\cite{kim2014}, BiLSTM (\texttt{M2})~\cite{hochreiter1997}, BiLSTM + Additive Attention (\texttt{M3})~\cite{bahdanau2015}, and Hierarchical Attention Network (\texttt{M4}) using BiGRUs~\cite{cho2014,yang2016}. All neural models train with dropout ($0.5$), Adam ($\text{lr}=10^{-3}$), gradient clipping ($5.0$), batch size $64$, up to $15$ epochs, and early stopping on validation macro-F1 (\texttt{patience=3}) across three random seeds (\texttt{0, 1, 2}).
 
-\begin{figure}[H]
+\begin{figure*}[!t]
 \centering
 \begin{tikzpicture}[
-    node distance=0.45cm and 0.45cm,
-    box/.style={rectangle, rounded corners=3pt, draw=black, thick, align=center, font=\footnotesize, inner sep=5pt, fill=white},
-    lbl/.style={font=\footnotesize\bfseries, anchor=west},
-    arr/.style={-{Stealth[length=2.2mm]}, thick}
+    node distance=0.35cm and 0.4cm,
+    box/.style={rectangle, rounded corners=2.5pt, draw=black, thick, align=center, font=\scriptsize, inner sep=4pt, fill=white},
+    lbl/.style={font=\scriptsize\bfseries, anchor=west},
+    arr/.style={-{Stealth[length=2mm]}, thick}
 ]
-    % Stage 1
-    \node[lbl] (l1) at (0,0) {1. Data preparation and leakage-free split};
-    \node[box, below=0.15cm of l1.south west, anchor=north west, text width=3.9cm] (s1a) {\textbf{Touch\'{e} 2024 TSVs}\\4 parliaments: at, dk, gb, nl};
-    \node[box, right=0.55cm of s1a, text width=4.1cm] (s1b) {\textbf{EDA \& Cleaning}\\remove \texttt{<p>}, \texttt{<PARTY>}; cap 6k/parl};
-    \node[box, right=0.55cm of s1b, text width=4.2cm] (s1c) {\textbf{Speaker-grouped split}\\GroupShuffleSplit 80 / 10 / 10};
+    \node[lbl] (l1) at (0,0) {1. Data preparation and speaker-grouped split};
+    \node[box, below=0.12cm of l1.south west, anchor=north west, text width=4.4cm] (s1a) {\textbf{Touch\'{e} 2024 TSVs}\\4 parliaments: at, dk, gb, nl};
+    \node[box, right=0.55cm of s1a, text width=4.6cm] (s1b) {\textbf{EDA \& Cleaning}\\remove \texttt{<p>}, \texttt{<PARTY>}; cap 6k/parl};
+    \node[box, right=0.55cm of s1b, text width=4.6cm] (s1c) {\textbf{Leakage-free split}\\GroupShuffleSplit 80 / 10 / 10};
     \draw[arr] (s1a) -- (s1b);
     \draw[arr] (s1b) -- (s1c);
 
-    % Stage 2
-    \node[lbl, below=0.45cm of s1a.south west, anchor=north west] (l2) {2. Encoding (fit on training split only)};
-    \node[box, below=0.15cm of l2.south west, anchor=north west, text width=13.5cm] (s2)
+    \node[lbl, below=0.35cm of s1a.south west, anchor=north west] (l2) {2. Encoding (fit on training split only)};
+    \node[box, below=0.12cm of l2.south west, anchor=north west, text width=15.05cm] (s2)
         {Lowercase \& tokenize $\rightarrow$ train-only vocabulary (min freq 3, max 30k) $\rightarrow$ pad/truncate to 512 words (flat) or 32$\times$32 sentences (HAN)};
 
-    % Stage 3
-    \node[lbl, below=0.45cm of s2.south west, anchor=north west] (l3) {3. Models};
-    \node[box, below=0.15cm of l3.south west, anchor=north west, text width=3.1cm] (f0) {\textbf{TF-IDF features}\\unigrams + bigrams};
-    \node[box, right=0.5cm of f0, text width=9.65cm] (f1) {\textbf{100d Embedding layer}\\random weights (baseline) or GloVe 6B 100d (ablation)};
+    \node[lbl, below=0.35cm of s2.south west, anchor=north west] (l3) {3. Models built from scratch};
+    \node[box, below=0.12cm of l3.south west, anchor=north west, text width=3.4cm] (f0) {\textbf{TF-IDF features}\\unigrams + bigrams};
+    \node[box, right=0.55cm of f0, text width=10.85cm] (f1) {\textbf{100d Embedding layer}\\random weights (baseline) or GloVe 6B 100d (ablation)};
 
-    \node[box, below=0.45cm of f0, text width=3.1cm] (b0) {\textbf{B0}\\Logistic Regression\\classical baseline};
-    \node[box, right=0.5cm of b0, text width=2.05cm] (m1) {\textbf{M1}\\Text CNN\\k = 3, 4, 5};
-    \node[box, right=0.25cm of m1, text width=2.05cm] (m2) {\textbf{M2}\\BiLSTM\\final states};
-    \node[box, right=0.25cm of m2, text width=2.15cm] (m3) {\textbf{M3}\\BiLSTM\\+ attention};
-    \node[box, right=0.25cm of m3, text width=2.15cm] (m4) {\textbf{M4}\\HAN\\2-level att.};
+    \node[box, below=0.35cm of f0, text width=3.4cm] (b0) {\textbf{B0}\\Logistic Regression\\classical baseline};
+    \node[box, right=0.55cm of b0, text width=2.35cm] (m1) {\textbf{M1}\\Text CNN\\widths 3, 4, 5};
+    \node[box, right=0.25cm of m1, text width=2.35cm] (m2) {\textbf{M2}\\BiLSTM\\final states};
+    \node[box, right=0.25cm of m2, text width=2.45cm] (m3) {\textbf{M3}\\BiLSTM\\+ attention};
+    \node[box, right=0.25cm of m3, text width=2.45cm] (m4) {\textbf{M4}\\HAN\\2-level att.};
 
     \draw[arr] (f0) -- (b0);
     \draw[arr] (f1.south -| m1.north) -- (m1.north);
@@ -303,8 +240,7 @@ Every model uses the same cleaned data, speaker-grouped splits, vocabulary, and 
     \draw[arr] (f1.south -| m3.north) -- (m3.north);
     \draw[arr] (f1.south -| m4.north) -- (m4.north);
 
-    % Stage 4
-    \node[box, below=0.45cm of b0.south west, anchor=north west, text width=13.5cm] (out)
+    \node[box, below=0.35cm of b0.south west, anchor=north west, text width=15.05cm] (out)
         {\textbf{Linear layer + sigmoid} $\rightarrow$ binary predictions (orientation: left/right; power: opposition/coalition)};
     \draw[arr] (b0.south) -- (b0.south |- out.north);
     \draw[arr] (m1.south) -- (m1.south |- out.north);
@@ -312,58 +248,54 @@ Every model uses the same cleaned data, speaker-grouped splits, vocabulary, and 
     \draw[arr] (m3.south) -- (m3.south |- out.north);
     \draw[arr] (m4.south) -- (m4.south |- out.north);
 
-    % Stage 5
-    \node[box, below=0.45cm of out.south west, anchor=north west, text width=6.4cm] (e1)
+    \node[box, below=0.35cm of out.south west, anchor=north west, text width=7.15cm] (e1)
         {\textbf{Test evaluation (3 seeds)}\\macro-F1, P/R, accuracy, params, s/epoch};
-    \node[box, right=0.55cm of e1, text width=6.3cm] (e2)
+    \node[box, right=0.55cm of e1, text width=7.1cm] (e2)
         {\textbf{Error analysis \& ablations}\\per-parliament, length quartiles, attention, GloVe};
     \draw[arr] (e1) -- (e2);
 \end{tikzpicture}
-\caption{End-to-end experimental pipeline. All models share the same cleaned data and speaker-grouped splits.}
+\caption{End-to-end experimental pipeline. Every model shares the same cleaned speeches, speaker-grouped splits, and train-only vocabulary.}
 \label{fig:pipeline}
-\end{figure}
+\end{figure*}
 
-\reportsub{Model Ladder and Mathematical Formulation}
-Table~\ref{tab:ladder} lists the five architectures we compare. All neural models use dropout ($0.5$), Adam ($\text{lr}=10^{-3}$), gradient clipping ($5.0$), batch size $64$, up to $15$ epochs, and early stopping on validation macro-F1 (\texttt{patience=3}) across three random seeds (\texttt{0, 1, 2}).
-
-\begin{table}[H]
+\begin{table}[!t]
 \centering
-\small
-\begin{tabular}{|l|l|p{6.6cm}|p{3.4cm}|}
-\hline
-\rowcolor{tblhdr} \textbf{ID} & \textbf{Model} & \textbf{What it adds} & \textbf{Concept} \\
-\hline
-\texttt{B0} & TF-IDF + Logistic Reg. & Unigram and bigram TF-IDF (max 200k features, sublinear TF), class-balanced linear classifier & Classical baseline \\
-\hline
-\texttt{M1} & Text CNN & Parallel 1D convolution filters (widths 3, 4, 5; 100 filters each) + ReLU + max-pooling over time & Local n-gram features \\
-\hline
-\texttt{M2} & BiLSTM & 1-layer bidirectional LSTM ($h=128$); concatenates final forward and backward hidden states & Sequence modeling \\
-\hline
-\texttt{M3} & BiLSTM + Attention & Adds an additive attention layer over all word hidden states instead of only final states & Word-level attention \\
-\hline
-\texttt{M4} & HAN & Word BiGRU ($h=64$) + attention per sentence, then sentence BiGRU ($h=64$) + attention & Hierarchical modeling \\
-\hline
-\end{tabular}
-\caption{Baseline model ladder built from scratch.}
+\caption{Baseline Model Ladder Built from Scratch}
 \label{tab:ladder}
+\begin{tabular}{@{}llp{4.6cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Model} & \textbf{Design Summary} \\
+\midrule
+\texttt{B0} & TF-IDF + LR & 1--2-gram TF-IDF (max 200k features, sublinear TF), class-balanced LR \\
+\texttt{M1} & Text CNN & Parallel 1D convs ($k=3,4,5$; 100 filters each) + ReLU + max-pool \\
+\texttt{M2} & BiLSTM & 1-layer BiLSTM ($h=128$); final forward and backward hidden states \\
+\texttt{M3} & BiLSTM + Att. & Same BiLSTM plus additive attention over all valid word states \\
+\texttt{M4} & HAN & Word BiGRU ($h=64$) + att., then sentence BiGRU ($h=64$) + att. \\
+\bottomrule
+\end{tabular}
 \end{table}
 
-In \texttt{M3} and \texttt{M4}, the additive attention layer scores each hidden state $h_t$ against a learned context vector $u_w$, normalizes valid (non-padding) positions with softmax, and computes the weighted sum $s$:
+\subsection{Attention and Loss Formulation}
+In \texttt{M3} and \texttt{M4}, additive attention scores each hidden state $h_t$ against a learned context vector $u_w$, normalizes non-padding positions with softmax, and computes the weighted sum $s$:
 \begin{equation}
-    u_t = \tanh(W_a h_t + b_a), \qquad
-    \alpha_t = \frac{\exp(u_t^\top u_w)}{\sum_k \exp(u_k^\top u_w)}, \qquad
-    s = \sum_t \alpha_t h_t
-    \label{eq:attention}
+\begin{aligned}
+    u_t &= \tanh(W_a h_t + b_a), \qquad s = \sum_t \alpha_t h_t, \\
+    \alpha_t &= \frac{\exp(u_t^\top u_w)}{\sum_k \exp(u_k^\top u_w)}
+\end{aligned}
+\label{eq:att}
 \end{equation}
 
-Every neural model minimizes class-weighted binary cross-entropy, where $N$ is the number of training speeches and $N_c$ is the count in class $c \in \{0,1\}$:
+Every neural model minimizes class-weighted binary cross-entropy, where $N$ is the training set size and $N_c$ is the count in class $c \in \{0,1\}$:
 \begin{equation}
-    \mathcal{L} = -\frac{1}{N}\sum_{n=1}^{N}\left[\omega_1 y_n \log \hat{y}_n + \omega_0 (1 - y_n)\log(1 - \hat{y}_n)\right], \qquad \omega_c = \frac{N}{2 N_c}
-    \label{eq:bce}
+\begin{aligned}
+    \mathcal{L} &= -\frac{1}{N}\sum_{n=1}^{N}\Bigl[\omega_1 y_n \log \hat{y}_n + \omega_0 (1 - y_n)\log(1 - \hat{y}_n)\Bigr], \\
+    \omega_c &= \frac{N}{2 N_c}
+\end{aligned}
+\label{eq:bce}
 \end{equation}
 
-\reportsub{Evaluation Metrics and Environment}
-Because classes are imbalanced across parliaments, accuracy alone can favor the majority class. We compute per-class precision $P$, recall $R$, and $F_1$ (Eq.~\ref{eq:prf}), and use \textbf{macro-F1} (Eq.~\ref{eq:macrof1}) as our primary metric so both classes have equal weight:
+\subsection{Evaluation Metrics and Execution Environment}
+Because classes are imbalanced across parliaments, accuracy alone can reward predicting the majority class. We compute per-class precision $P$, recall $R$, and $F_1$~(Eq.~\ref{eq:prf}), and use \textbf{macro-F1}~(Eq.~\ref{eq:macrof1}) as our primary metric so both classes carry equal weight:
 \begin{equation}
     P = \frac{TP}{TP + FP}, \qquad R = \frac{TP}{TP + FN}, \qquad F_1 = \frac{2PR}{P + R}
     \label{eq:prf}
@@ -373,262 +305,210 @@ Because classes are imbalanced across parliaments, accuracy alone can favor the 
     \label{eq:macrof1}
 \end{equation}
 
-Table~\ref{tab:metrics_env} summarizes the evaluation metrics and exact execution hardware and software recorded via \texttt{nvidia-smi} and Python runtime checks.
+We also report per-class precision and recall, accuracy, 3-seed standard deviation, trainable parameter count, and average seconds per epoch. All experiments ran on one \textbf{NVIDIA GeForce RTX 4050 Laptop GPU} (6,141 MiB VRAM, driver 610.91) with Python 3.10.11, PyTorch 2.6.0+cu124, NumPy 2.2.6, pandas 2.3.3, scikit-learn 1.7.2, matplotlib 3.10.9, and NLTK 3.10.4.
 
-\begin{table}[H]
+\subsection{Baseline Results}
+Table~\ref{tab:baseline} and Fig.~\ref{fig:baseline} report baseline performance across all five models (mean $\pm$ std over three seeds for neural models; deterministic fit for \texttt{B0} tuned to $C=1.0$ on validation macro-F1). Classical \texttt{B0} leads on both subtasks (69.18\% orientation; 73.14\% power). Among scratch neural baselines with random embeddings, \texttt{M4} (HAN) leads on both orientation (65.50\%) and power (69.82\%), closely followed by \texttt{M3} (65.10\% and 69.77\%).
+
+\begin{table*}[!t]
 \centering
-\small
-\begin{tabular}{|l|p{11.5cm}|}
-\hline
-\rowcolor{tblhdr} \textbf{Component} & \textbf{Specification / Justification} \\
-\hline
-Metrics recorded & Macro-F1 (primary, \%), per-class precision/recall (\%), accuracy (\%), 3-seed standard deviation (\%), trainable parameter count, and average seconds per epoch \\
-\hline
-GPU Hardware & 1$\times$ NVIDIA GeForce RTX 4050 Laptop GPU (6,141 MiB VRAM, driver 610.91) \\
-\hline
-Software Stack & Python 3.10.11, PyTorch 2.6.0+cu124, NumPy 2.2.6, pandas 2.3.3, scikit-learn 1.7.2, matplotlib 3.10.9, NLTK 3.10.4 \\
-\hline
-\end{tabular}
-\caption{Evaluation metrics and verified hardware/software environment.}
-\label{tab:metrics_env}
-\end{table}
-
-\reportsub{Baseline Training and Test Results}
-Table~\ref{tab:baseline} and Figure~\ref{fig:baseline} present the baseline results across all five models on both subtasks (mean $\pm$ std over 3 seeds for neural models; single deterministic fit for \texttt{B0}, tuned to $C=1.0$ on validation macro-F1).
-
-\begin{table}[H]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3.8pt}
-\begin{tabular}{|l|l|c|c|c|c|c|c|r|r|r|}
-\hline
-\rowcolor{tblhdr}
-\textbf{Task} & \textbf{Model} & \textbf{Macro-F1 (\%)} & \textbf{Acc (\%)} & \textbf{P0} & \textbf{R0} & \textbf{P1} & \textbf{R1} & \textbf{Params} & \textbf{Ep.} & \textbf{s/Ep.} \\
-\hline
-Orient. & \texttt{B0} & \textbf{69.18} & 70.47 & 60.04 & 65.95 & 77.91 & 73.23 & 200,001 & --- & --- \\
-\hline
-Orient. & \texttt{M1} & 62.47 $\pm$ 1.20 & 64.34 & 52.78 & 55.63 & 72.06 & 69.66 & 2,995,301 & 10.0 & 4.29 \\
-\hline
-Orient. & \texttt{M2} & 58.79 $\pm$ 0.48 & 59.78 & 47.50 & 58.72 & 70.62 & 60.42 & 3,110,477 & 7.0 & 30.48 \\
-\hline
-Orient. & \texttt{M3} & 65.10 $\pm$ 1.27 & 67.24 & 56.87 & 56.39 & 73.57 & 73.85 & 3,176,525 & 10.3 & 38.12 \\
-\hline
-Orient. & \texttt{M4} & 65.50 $\pm$ 1.09 & 66.97 & 55.87 & 61.25 & 74.88 & 70.45 & 3,046,349 & 10.0 & 16.83 \\
-\hline
-Power & \texttt{B0} & \textbf{73.14} & 73.26 & 78.82 & 71.38 & 67.54 & 75.64 & 200,001 & --- & --- \\
-\hline
-Power & \texttt{M1} & 68.23 $\pm$ 0.14 & 68.72 & 72.37 & 71.67 & 64.57 & 64.99 & 3,120,601 & 15.0 & 4.09 \\
-\hline
-Power & \texttt{M2} & 64.53 $\pm$ 1.05 & 64.91 & 70.79 & 64.22 & 59.55 & 65.78 & 3,235,777 & 12.7 & 21.53 \\
-\hline
-Power & \texttt{M3} & 69.77 $\pm$ 0.38 & 70.06 & 74.76 & 70.46 & 65.06 & 69.54 & 3,301,825 & 11.3 & 33.83 \\
-\hline
-Power & \texttt{M4} & 69.82 $\pm$ 0.49 & 70.07 & 74.68 & 70.44 & 64.98 & 69.60 & 3,171,649 & 8.0 & 17.74 \\
-\hline
-\end{tabular}
-\caption{Baseline test performance across three random seeds (random embeddings, 512-word flat input; 32$\times$32 sentences for \texttt{M4}).}
+\caption{Baseline Test Performance Over Three Random Seeds (Random Embeddings, 512-Word Flat Input; 32$\times$32 Sentences for \texttt{M4})}
 \label{tab:baseline}
-\end{table}
+\begin{tabular}{@{}llccccccrrr@{}}
+\toprule
+\textbf{Task} & \textbf{Model} & \textbf{Macro-F1 (\%)} & \textbf{Acc (\%)} & \textbf{P0} & \textbf{R0} & \textbf{P1} & \textbf{R1} & \textbf{Params} & \textbf{Ep.} & \textbf{s/Ep.} \\
+\midrule
+Orientation & \texttt{B0} & \textbf{69.18} & 70.47 & 60.04 & 65.95 & 77.91 & 73.23 & 200,001 & --- & --- \\
+Orientation & \texttt{M1} & 62.47 $\pm$ 1.20 & 64.34 & 52.78 & 55.63 & 72.06 & 69.66 & 2,995,301 & 10.0 & 4.29 \\
+Orientation & \texttt{M2} & 58.79 $\pm$ 0.48 & 59.78 & 47.50 & 58.72 & 70.62 & 60.42 & 3,110,477 & 7.0 & 30.48 \\
+Orientation & \texttt{M3} & 65.10 $\pm$ 1.27 & 67.24 & 56.87 & 56.39 & 73.57 & 73.85 & 3,176,525 & 10.3 & 38.12 \\
+Orientation & \texttt{M4} & 65.50 $\pm$ 1.09 & 66.97 & 55.87 & 61.25 & 74.88 & 70.45 & 3,046,349 & 10.0 & 16.83 \\
+\midrule
+Power & \texttt{B0} & \textbf{73.14} & 73.26 & 78.82 & 71.38 & 67.54 & 75.64 & 200,001 & --- & --- \\
+Power & \texttt{M1} & 68.23 $\pm$ 0.14 & 68.72 & 72.37 & 71.67 & 64.57 & 64.99 & 3,120,601 & 15.0 & 4.09 \\
+Power & \texttt{M2} & 64.53 $\pm$ 1.05 & 64.91 & 70.79 & 64.22 & 59.55 & 65.78 & 3,235,777 & 12.7 & 21.53 \\
+Power & \texttt{M3} & 69.77 $\pm$ 0.38 & 70.06 & 74.76 & 70.46 & 65.06 & 69.54 & 3,301,825 & 11.3 & 33.83 \\
+Power & \texttt{M4} & 69.82 $\pm$ 0.49 & 70.07 & 74.68 & 70.44 & 64.98 & 69.60 & 3,171,649 & 8.0 & 17.74 \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-\begin{figure}[H]
+\begin{figure*}[!t]
     \centering
-    \includegraphics[width=0.96\textwidth]{../outputs_research/baseline_results.png}
+    \includegraphics[width=0.82\textwidth]{../outputs/baseline_results.png}
     \caption{Baseline test macro-F1 (\%) across all five models on orientation and power (error bars show 3-seed standard deviation).}
     \label{fig:baseline}
-\end{figure}
+\end{figure*}
 
 % ============================================================================
-% F. BASELINE ERROR ANALYSIS AND ABLATION STUDIES
+\section{Baseline Error Analysis and Ablation Studies}
 % ============================================================================
-\reportsec{F. Baseline Error Analysis and Ablation Studies}
 
-\reportsub{1. Errors per Parliament and Class Confusion}
-Table~\ref{tab:parl} and Figure~\ref{fig:parl} break down baseline macro-F1 by parliament. Two patterns stand out:
-\begin{itemize}[leftmargin=1.6em, itemsep=2pt, topsep=2pt]
-    \item \textbf{UK (\texttt{gb}) is easiest; Netherlands (\texttt{nl}) is hardest.} On orientation, \texttt{gb} reaches 75.48\% (\texttt{B0}) and 69.39\% (\texttt{M4}), while \texttt{nl} stays at 60.27\% (\texttt{B0}) and 55.70\% (\texttt{M4}). A two-party system (\texttt{gb}) produces sharper ideological separation than a fragmented multi-party parliament (\texttt{nl}).
-    \item \textbf{Neural models match \texttt{B0} on Denmark power:} On \texttt{dk} power, \texttt{M4} (68.51\%) and \texttt{M3} (68.17\%) slightly exceed \texttt{B0} (67.76\%), whereas \texttt{B0} leads by 3.5--6.5 percentage points in the other parliaments.
+\subsection{Per-Parliament Errors and Class Confusion}
+Table~\ref{tab:parl} and Fig.~\ref{fig:parl} break down baseline macro-F1 by parliament. Two patterns stand out:
+\begin{itemize}[leftmargin=1.3em, itemsep=1pt, topsep=2pt]
+    \item \textbf{UK (\texttt{gb}) is easiest; Netherlands (\texttt{nl}) is hardest:} On orientation, \texttt{gb} reaches 75.48\% (\texttt{B0}) and 69.39\% (\texttt{M4}), while \texttt{nl} drops to 60.27\% (\texttt{B0}) and 55.70\% (\texttt{M4}). A two-party system (\texttt{gb}) produces sharper ideological separation than a fragmented multi-party parliament (\texttt{nl}).
+    \item \textbf{Neural models match \texttt{B0} on Denmark power:} On \texttt{dk} power, \texttt{M4} (68.51\%) and \texttt{M3} (68.17\%) slightly beat \texttt{B0} (67.76\%), while \texttt{B0} leads by 3.5--6.5 pp elsewhere.
 \end{itemize}
 
-Confusion matrices (seed 0) show that on orientation, \texttt{M3} predicts right better than left (971 true right vs 411 false left; 522 true left vs 321 false right), reflecting the lower training share of left speeches (class-0 precision 56.87\% vs class-1 precision 73.57\%). On power, \texttt{M3} gets strong coalition recall (830/1,092) while confusing more opposition speeches as coalition (481 false coalition vs 397 for \texttt{B0}).
+Confusion matrices (seed 0) show that on orientation, \texttt{M3} predicts right more accurately than left (971 true right vs 411 false left; 522 true left vs 321 false right), reflecting fewer left speeches in training. On power, \texttt{M3} achieves strong coalition recall (830/1,092) while confusing more opposition speeches as coalition (481 false coalition vs 397 for \texttt{B0}).
 
-\begin{table}[H]
+\begin{table}[!t]
 \centering
-\small
-\begin{tabular}{|l|c|c|c|c|c|c|}
-\hline
-\rowcolor{tblhdr} \textbf{Task} & \textbf{Parliament} & \textbf{B0} & \textbf{M1} & \textbf{M2} & \textbf{M3} & \textbf{M4} \\
-\hline
-Orientation & \texttt{at} & \textbf{64.35} & 49.75 & 54.54 & 57.78 & 61.20 \\
-\hline
-Orientation & \texttt{dk} & \textbf{65.50} & 50.78 & 48.21 & 57.72 & 58.07 \\
-\hline
-Orientation & \texttt{gb} & \textbf{75.48} & 62.28 & 56.35 & 67.60 & 69.39 \\
-\hline
-Orientation & \texttt{nl} & \textbf{60.27} & 53.16 & 51.67 & 55.28 & 55.70 \\
-\hline
-Power & \texttt{at} & \textbf{74.93} & 65.61 & 62.18 & 70.35 & 68.92 \\
-\hline
-Power & \texttt{dk} & 67.76 & 67.65 & 64.17 & 68.17 & \textbf{68.51} \\
-\hline
-Power & \texttt{gb} & \textbf{79.55} & 74.16 & 67.60 & 74.25 & 76.02 \\
-\hline
-Power & \texttt{nl} & \textbf{66.32} & 61.32 & 59.33 & 62.86 & 62.98 \\
-\hline
-\end{tabular}
-\caption{Per-parliament baseline macro-F1 (\%) averaged over three random seeds.}
+\caption{Per-Parliament Baseline Macro-F1 (\%) Averaged Over 3 Seeds}
 \label{tab:parl}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Task} & \textbf{Parl.} & \textbf{B0} & \textbf{M1} & \textbf{M2} & \textbf{M3} & \textbf{M4} \\
+\midrule
+Orient. & \texttt{at} & \textbf{64.35} & 49.75 & 54.54 & 57.78 & 61.20 \\
+Orient. & \texttt{dk} & \textbf{65.50} & 50.78 & 48.21 & 57.72 & 58.07 \\
+Orient. & \texttt{gb} & \textbf{75.48} & 62.28 & 56.35 & 67.60 & 69.39 \\
+Orient. & \texttt{nl} & \textbf{60.27} & 53.16 & 51.67 & 55.28 & 55.70 \\
+\midrule
+Power & \texttt{at} & \textbf{74.93} & 65.61 & 62.18 & 70.35 & 68.92 \\
+Power & \texttt{dk} & 67.76 & 67.65 & 64.17 & 68.17 & \textbf{68.51} \\
+Power & \texttt{gb} & \textbf{79.55} & 74.16 & 67.60 & 74.25 & 76.02 \\
+Power & \texttt{nl} & \textbf{66.32} & 61.32 & 59.33 & 62.86 & 62.98 \\
+\bottomrule
+\end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure*}[!t]
     \centering
-    \includegraphics[width=0.96\textwidth]{../outputs_research/per_parliament_errors.png}
+    \includegraphics[width=0.82\textwidth]{../outputs/per_parliament_errors.png}
     \caption{Per-parliament baseline test macro-F1 (\%) for orientation and power.}
     \label{fig:parl}
-\end{figure}
+\end{figure*}
 
-\reportsub{2. Speech Length Quartiles and Attention Interpretability}
-Table~\ref{tab:quartiles} and Figure~\ref{fig:quartiles} divide test speeches into four equal-size length quartiles (\texttt{Q1} shortest to \texttt{Q4} longest). On orientation, \texttt{M4} (HAN) trails \texttt{M3} on short speeches (\texttt{Q1}--\texttt{Q2}) but overtakes \texttt{M3} on longer speeches (\texttt{Q3}: +3.07 pp; \texttt{Q4}: +0.51 pp). On power, flat \texttt{M3} drops from 72.00\% (\texttt{Q3}) to 68.99\% (\texttt{Q4} $>$ 706 words) because 512-word truncation cuts off the rest of the speech, whereas \texttt{M4} reads up to 1,024 words hierarchically and climbs to \textbf{71.54\%} (+2.55 pp over \texttt{M3}).
+\subsection{Speech Length Quartiles and Attention Interpretability}
+Table~\ref{tab:quartiles} and Fig.~\ref{fig:quartiles} split test speeches into four equal-size length quartiles (\texttt{Q1} shortest to \texttt{Q4} longest). On orientation, \texttt{M4} trails \texttt{M3} on shorter speeches (\texttt{Q1}--\texttt{Q2}) but overtakes \texttt{M3} on longer speeches (\texttt{Q3}: +3.07 pp; \texttt{Q4}: +0.51 pp). On power, flat \texttt{M3} drops from 72.00\% (\texttt{Q3}) to 68.99\% (\texttt{Q4} $>$ 706 words) due to 512-word truncation, while \texttt{M4} reads up to 1,024 words hierarchically and climbs to \textbf{71.54\%} (+2.55 pp over \texttt{M3}).
 
-\begin{table}[H]
+\begin{table}[!t]
 \centering
-\small
-\begin{tabular}{|l|l|c|c|c|c|}
-\hline
-\rowcolor{tblhdr} \textbf{Task} & \textbf{Length Quartile (words)} & \textbf{B0} & \textbf{M2} & \textbf{M3} & \textbf{M4} \\
-\hline
-Orientation & Q1 (75 -- 195) & 65.77 & 55.93 & 63.91 & 63.34 \\
-\hline
-Orientation & Q2 (196 -- 369) & 69.06 & 59.30 & 65.33 & 63.92 \\
-\hline
-Orientation & Q3 (370 -- 642) & 69.22 & 58.15 & 64.58 & \textbf{67.65} \\
-\hline
-Orientation & Q4 (643 -- 3,121) & 71.94 & 60.04 & 65.99 & \textbf{66.50} \\
-\hline
-Power & Q1 (16 -- 207) & 67.58 & 62.77 & 66.61 & 67.03 \\
-\hline
-Power & Q2 (208 -- 397) & 74.88 & 68.32 & 71.43 & 71.25 \\
-\hline
-Power & Q3 (398 -- 706) & 74.43 & 63.64 & 72.00 & 69.35 \\
-\hline
-Power & Q4 (707 -- 3,489) & 75.50 & 63.11 & 68.99 & \textbf{71.54} \\
-\hline
-\end{tabular}
-\caption{Test macro-F1 (\%) by speech-length quartile. Bold highlights neural wins of \texttt{M4} over \texttt{M3} on long speeches.}
+\caption{Test Macro-F1 (\%) by Speech-Length Quartile (Bold Marks \texttt{M4} Wins Over \texttt{M3} on Long Speeches)}
 \label{tab:quartiles}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Task} & \textbf{Quartile (words)} & \textbf{B0} & \textbf{M2} & \textbf{M3} & \textbf{M4} \\
+\midrule
+Orient. & Q1 (75--195) & 65.77 & 55.93 & 63.91 & 63.34 \\
+Orient. & Q2 (196--369) & 69.06 & 59.30 & 65.33 & 63.92 \\
+Orient. & Q3 (370--642) & 69.22 & 58.15 & 64.58 & \textbf{67.65} \\
+Orient. & Q4 (643--3,121) & 71.94 & 60.04 & 65.99 & \textbf{66.50} \\
+\midrule
+Power & Q1 (16--207) & 67.58 & 62.77 & 66.61 & 67.03 \\
+Power & Q2 (208--397) & 74.88 & 68.32 & 71.43 & 71.25 \\
+Power & Q3 (398--706) & 74.43 & 63.64 & 72.00 & 69.35 \\
+Power & Q4 (707--3,489) & 75.50 & 63.11 & 68.99 & \textbf{71.54} \\
+\bottomrule
+\end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure*}[!t]
     \centering
-    \includegraphics[width=0.96\textwidth]{../outputs_research/length_quartiles.png}
+    \includegraphics[width=0.82\textwidth]{../outputs/length_quartiles.png}
     \caption{Macro-F1 (\%) across speech-length quartiles comparing \texttt{B0}, \texttt{M2}, \texttt{M3}, and \texttt{M4}.}
     \label{fig:quartiles}
-\end{figure}
+\end{figure*}
 
-Inspecting \texttt{M3} attention weights across the full test set shows how the model makes decisions:
-\begin{itemize}[leftmargin=1.6em, itemsep=2pt, topsep=2pt]
+Inspecting \texttt{M3} attention weights across the full test set clarifies what drives predictions:
+\begin{itemize}[leftmargin=1.3em, itemsep=1pt, topsep=2pt]
     \item \textbf{Orientation:} Top attended content words for predicted \textit{left} speeches include \texttt{government}, \texttt{climate}, \texttt{cuts}, \texttt{prime}, and \texttt{minister}; top words for predicted \textit{right} speeches include \texttt{friend}, \texttt{president}, \texttt{people's}, \texttt{federal}, \texttt{hon}, and \texttt{entrepreneurs}.
-    \item \textbf{Power:} Predicted \textit{coalition} speeches concentrate heavy attention on institutional terms (\texttt{minister}, \texttt{government}, \texttt{rapporteur}, \texttt{agree}, \texttt{coalition}, \texttt{agreement}), while predicted \textit{opposition} speeches weight first-person questioning and critique (\texttt{i}, \texttt{my}, \texttt{important}, \texttt{already}, \texttt{continue}).
-    \item \textbf{Error insight:} Both tasks also assign attention to parliamentary address terms (\texttt{mr}, \texttt{chairman}, \texttt{you}), showing that neural models trained from scratch can rely partly on country-specific phrasing when embeddings start from random weights.
+    \item \textbf{Power:} Predicted \textit{coalition} speeches weight institutional words heavily (\texttt{minister}, \texttt{government}, \texttt{rapporteur}, \texttt{agree}, \texttt{coalition}, \texttt{agreement}), while predicted \textit{opposition} speeches weight questioning and critique (\texttt{i}, \texttt{my}, \texttt{important}, \texttt{already}, \texttt{continue}).
+    \item \textbf{Error insight:} Both tasks also place weight on parliamentary address terms (\texttt{mr}, \texttt{chairman}, \texttt{you}), showing that random-weight embeddings can overfit country-specific phrasing.
 \end{itemize}
 
-\reportsub{3. Targeted Ablation Studies and Improvement Analysis}
-To test whether better word representations and input context reduce baseline errors, we run two additional 3-seed ablations on \texttt{M3}:
-\begin{enumerate}[leftmargin=1.8em, itemsep=2pt, topsep=2pt]
-    \item \textbf{GloVe 6B 100d initialization (\texttt{M3 + GloVe}):} GloVe covers \textbf{91.2\%} of the orientation vocabulary and \textbf{90.4\%} of the power vocabulary. Embeddings stay trainable during fine-tuning.
-    \item \textbf{Input length (\texttt{128} vs \texttt{256} vs \texttt{512} words):} Measures how much of a speech \texttt{M3} needs to read.
+\subsection{Targeted Ablations and Improvement Analysis}
+To test whether pretrained word vectors and context length reduce baseline errors, we run two additional 3-seed ablations on \texttt{M3}:
+\begin{enumerate}[leftmargin=1.4em, itemsep=1pt, topsep=2pt]
+    \item \textbf{GloVe 6B 100d initialization~\cite{pennington2014}:} Covers \textbf{91.2\%} of orientation and \textbf{90.4\%} of power training words; vectors stay trainable.
+    \item \textbf{Input length (128 vs 256 vs 512 words):} Tests how much of a speech \texttt{M3} needs to read.
 \end{enumerate}
 
-Table~\ref{tab:ablations} and Figure~\ref{fig:ablations} summarize all five proposal comparisons and exact gains in percentage points ($\Delta$ pp).
+Table~\ref{tab:ablations} and Fig.~\ref{fig:ablations} summarize all five proposal comparisons. Starting \texttt{M3} with GloVe 100d raises orientation by +1.40 pp (65.10\% $\rightarrow$ 66.50\%) and power by +0.27 pp (69.77\% $\rightarrow$ 70.04\%), cuts seed standard deviation in half on both tasks (1.27\% $\rightarrow$ 0.49\% and 0.38\% $\rightarrow$ 0.19\%), and stops earlier (7.0--7.3 epochs vs 10.3--11.3 epochs). Increasing \texttt{M3} input length from 128 to 512 words improves macro-F1 monotonically (+2.79 pp orientation; +4.75 pp power), confirming that cues appear across the full speech.
 
-\begin{table}[H]
+\begin{table*}[!t]
 \centering
-\small
-\begin{tabular}{|l|l|c|c|r|}
-\hline
-\rowcolor{tblhdr} \textbf{Task} & \textbf{Ablation Comparison} & \textbf{From F1 (\%)} & \textbf{To F1 (\%)} & \textbf{$\Delta$ (pp)} \\
-\hline
-Orientation & \texttt{M2} vs \texttt{M3} (Add attention) & 58.79 $\pm$ 0.48 & 65.10 $\pm$ 1.27 & \textbf{+6.31} \\
-\hline
-Orientation & \texttt{M3} vs \texttt{M4} (Add sentence hierarchy) & 65.10 $\pm$ 1.27 & 65.50 $\pm$ 1.09 & +0.40 \\
-\hline
-Orientation & \texttt{M3} Random vs GloVe 100d & 65.10 $\pm$ 1.27 & \textbf{66.50 $\pm$ 0.49} & \textbf{+1.40} \\
-\hline
-Orientation & \texttt{M3} Length 128 vs 256 words & 62.31 $\pm$ 0.29 & 63.82 $\pm$ 0.65 & +1.51 \\
-\hline
-Orientation & \texttt{M3} Length 256 vs 512 words & 63.82 $\pm$ 0.65 & 65.10 $\pm$ 1.27 & +1.29 \\
-\hline
-Orientation & \texttt{B0} vs Best Neural (\texttt{M3 + GloVe}) & 69.18 & 66.50 $\pm$ 0.49 & $-$2.68 \\
-\hline
-Power & \texttt{M2} vs \texttt{M3} (Add attention) & 64.53 $\pm$ 1.05 & 69.77 $\pm$ 0.38 & \textbf{+5.24} \\
-\hline
-Power & \texttt{M3} vs \texttt{M4} (Add sentence hierarchy) & 69.77 $\pm$ 0.38 & 69.82 $\pm$ 0.49 & +0.05 \\
-\hline
-Power & \texttt{M3} Random vs GloVe 100d & 69.77 $\pm$ 0.38 & \textbf{70.04 $\pm$ 0.19} & +0.27 \\
-\hline
-Power & \texttt{M3} Length 128 vs 256 words & 65.02 $\pm$ 0.22 & 66.93 $\pm$ 1.01 & +1.91 \\
-\hline
-Power & \texttt{M3} Length 256 vs 512 words & 66.93 $\pm$ 1.01 & 69.77 $\pm$ 0.38 & \textbf{+2.84} \\
-\hline
-Power & \texttt{B0} vs Best Neural (\texttt{M3 + GloVe}) & 73.14 & 70.04 $\pm$ 0.19 & $-$3.10 \\
-\hline
-\end{tabular}
-\caption{Complete ablation results across three random seeds on both subtasks.}
+\caption{Complete Ablation Results Across Three Random Seeds on Both Subtasks}
 \label{tab:ablations}
-\end{table}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Task} & \textbf{Ablation Comparison} & \textbf{From F1 (\%)} & \textbf{To F1 (\%)} & \textbf{$\Delta$ (pp)} \\
+\midrule
+Orientation & \texttt{M2} vs \texttt{M3} (Add attention) & 58.79 $\pm$ 0.48 & 65.10 $\pm$ 1.27 & \textbf{+6.31} \\
+Orientation & \texttt{M3} vs \texttt{M4} (Add sentence hierarchy) & 65.10 $\pm$ 1.27 & 65.50 $\pm$ 1.09 & +0.40 \\
+Orientation & \texttt{M3} Random vs GloVe 100d & 65.10 $\pm$ 1.27 & \textbf{66.50 $\pm$ 0.49} & \textbf{+1.40} \\
+Orientation & \texttt{M3} Length 128 vs 256 words & 62.31 $\pm$ 0.29 & 63.82 $\pm$ 0.65 & +1.51 \\
+Orientation & \texttt{M3} Length 256 vs 512 words & 63.82 $\pm$ 0.65 & 65.10 $\pm$ 1.27 & +1.29 \\
+Orientation & \texttt{B0} vs Best Neural (\texttt{M3 + GloVe}) & 69.18 & 66.50 $\pm$ 0.49 & $-$2.68 \\
+\midrule
+Power & \texttt{M2} vs \texttt{M3} (Add attention) & 64.53 $\pm$ 1.05 & 69.77 $\pm$ 0.38 & \textbf{+5.24} \\
+Power & \texttt{M3} vs \texttt{M4} (Add sentence hierarchy) & 69.77 $\pm$ 0.38 & 69.82 $\pm$ 0.49 & +0.05 \\
+Power & \texttt{M3} Random vs GloVe 100d & 69.77 $\pm$ 0.38 & \textbf{70.04 $\pm$ 0.19} & +0.27 \\
+Power & \texttt{M3} Length 128 vs 256 words & 65.02 $\pm$ 0.22 & 66.93 $\pm$ 1.01 & +1.91 \\
+Power & \texttt{M3} Length 256 vs 512 words & 66.93 $\pm$ 1.01 & 69.77 $\pm$ 0.38 & \textbf{+2.84} \\
+Power & \texttt{B0} vs Best Neural (\texttt{M3 + GloVe}) & 73.14 & 70.04 $\pm$ 0.19 & $-$3.10 \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-\begin{figure}[H]
+\begin{figure*}[!t]
     \centering
-    \includegraphics[width=0.96\textwidth]{../outputs_research/ablation_results.png}
-    \caption{\texttt{M3} input-length (128 / 256 / 512 words) and GloVe 100d ablations compared against the \texttt{B0} TF-IDF dashed baseline.}
+    \includegraphics[width=0.82\textwidth]{../outputs/ablation_results.png}
+    \caption{\texttt{M3} input-length (128 / 256 / 512 words) and GloVe 100d ablations compared against the \texttt{B0} TF-IDF baseline.}
     \label{fig:ablations}
-\end{figure}
-
-The ablations confirm two clear improvements over the baseline \texttt{M3}:
-\begin{itemize}[leftmargin=1.6em, itemsep=2pt, topsep=2pt]
-    \item \textbf{GloVe improves both score and stability:} Starting \texttt{M3} with GloVe 100d lifts orientation by +1.40 pp (65.10\% $\rightarrow$ 66.50\%) and power by +0.27 pp (69.77\% $\rightarrow$ 70.04\%), cuts seed standard deviation in half on both tasks (1.27\% $\rightarrow$ 0.49\% and 0.38\% $\rightarrow$ 0.19\%), and reaches early stopping faster (7.0--7.3 epochs vs 10.3--11.3 epochs).
-    \item \textbf{Longer context helps monotonically:} Extending \texttt{M3} from 128 to 512 words adds +2.79 pp on orientation and +4.75 pp on power, confirming that useful signals appear throughout the speech rather than only in the opening sentences.
-\end{itemize}
+\end{figure*}
 
 % ============================================================================
-% G. RESULTS AND INTERPRETATION
+\section{Results and Interpretation}
 % ============================================================================
-\reportsec{G. Results and Interpretation}
 
-\reportsub{Pipeline Wrap-Up}
-In EDA, we verified zero missing labels or duplicates across 40,844 orientation speeches and 62,627 power speeches, but discovered quoted multiline fields in Austria, heavy \texttt{<p>} and \texttt{<PARTY>} markup tags, parliament size skew, speaker repetition up to 40 speeches per politician, and long speeches exceeding 512 words. During preprocessing, we cleaned all tags, preserved sentence boundaries, and capped each parliament at 6,000 speeches. Next, a two-step speaker-grouped 80/10/10 split eliminated speaker leakage, and strictly train-only vocabularies eliminated vocabulary leakage. Evaluating our model ladder with 3-seed macro-F1 showed that attention and sentence hierarchy close much of the gap to TF-IDF, while error analysis and ablations confirmed that longer context and GloVe embeddings further strengthen neural performance.
+\subsection{Pipeline Wrap-Up}
+EDA confirmed zero missing labels or duplicates across 40,844 orientation speeches and 62,627 power speeches, but revealed quoted multiline fields in Austria, heavy \texttt{<p>} and \texttt{<PARTY>} tags, parliament size skew, speaker repetition up to 40 speeches per politician, and long speeches exceeding 512 words. Preprocessing removed all markup tags, preserved sentence breaks, and balanced parliaments at 6,000 speeches each. A two-step speaker-grouped 80/10/10 split eliminated speaker leakage, and train-only vocabularies eliminated vocabulary leakage. Evaluating all models over three random seeds with macro-F1 showed clear gains from attention, sentence hierarchy on long speeches, longer inputs, and GloVe initialization.
 
-\reportsub{Direct Answers to the Research Questions}
-\begin{enumerate}[leftmargin=1.8em, itemsep=4pt, topsep=3pt]
-    \item \textbf{RQ1 (Best architecture and comparison with TF-IDF):} Classical \texttt{B0} (TF-IDF + Logistic Regression) reaches the highest macro-F1 overall on both tasks (\textbf{69.18\%} orientation; \textbf{73.14\%} power). Among scratch neural models, \texttt{M4} (HAN) leads with random embeddings (65.50\% / 69.82\%), and \texttt{M3 + GloVe 100d} reaches the highest neural score overall (\textbf{66.50\%} / \textbf{70.04\%}). None of the scratch neural models beat \texttt{B0} overall ($-$2.68 pp on orientation; $-$3.10 pp on power), because \texttt{B0} reads entire untruncated speeches and weights 200,000 exact unigrams and bigrams, whereas scratch neural models must learn over 3 million dense parameters from 16,500--18,700 training speeches.
-    \item \textbf{RQ2 (Classification gain vs interpretability of attention):} Attention strongly improves \textbf{both}. Adding additive attention (\texttt{M2} $\rightarrow$ \texttt{M3}) delivers the largest single gain in the study: \textbf{+6.31 pp} on orientation (58.79\% $\rightarrow$ 65.10\%) and \textbf{+5.24 pp} on power (64.53\% $\rightarrow$ 69.77\%). Without attention, \texttt{M2} compresses 512 tokens into final states and loses mid-speech evidence. Attention also highlights concrete political words (\texttt{climate}, \texttt{cuts}, \texttt{entrepreneurs}, \texttt{minister}, \texttt{government}, \texttt{coalition}) that explain predictions.
-    \item \textbf{RQ3 (Sentence hierarchy on long speeches):} \textbf{Yes, especially on long speeches and training speed.} Overall, \texttt{M4} (HAN) slightly beats \texttt{M3} on orientation (+0.40 pp) and ties \texttt{M3} on power (+0.05 pp), while training \textbf{twice as fast per epoch} (16.8--17.7 s vs 33.8--38.1 s). On long speeches, \texttt{M4} beats \texttt{M3} across the upper quartiles on orientation (\texttt{Q3}: 67.65\% vs 64.58\%; \texttt{Q4}: 66.50\% vs 65.99\%) and beats \texttt{M3} by \textbf{+2.55 pp} in the longest power quartile (\texttt{Q4} $>$ 706 words: 71.54\% vs 68.99\%), where flat 512-word truncation hurts \texttt{M3}.
-    \item \textbf{RQ4 (Effect of GloVe initialization):} GloVe 100d (90.4\%--91.2\% vocabulary coverage) raises \texttt{M3} by \textbf{+1.40 pp} on orientation (65.10\% $\rightarrow$ 66.50\%) and \textbf{+0.27 pp} on power (69.77\% $\rightarrow$ 70.04\%), while cutting seed standard deviation by more than half on both tasks. Ideology benefits more because left-vs-right speech spans broad policy topics where general word similarity helps, whereas power relies heavily on frequent parliamentary role terms already well represented in training.
-    \item \textbf{RQ5 (Power vs ideology difficulty):} \textbf{Power position is consistently easier to predict than ideology across every model} by \textbf{+3.54 to +5.76 percentage points}. Governing vs opposition roles carry clear, cross-country institutional cues (\texttt{minister}, \texttt{government}, \texttt{coalition}, \texttt{agreement}), whereas left-vs-right boundaries shift across multi-party systems such as the Netherlands and Denmark. Slightly larger and more balanced training data on power also aids classification.
+\subsection{Answers to the Five Research Questions}
+\begin{enumerate}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+    \item \textbf{RQ1 (Best architecture vs TF-IDF):} Classical \texttt{B0} reaches the highest macro-F1 overall on both tasks (\textbf{69.18\%} orientation; \textbf{73.14\%} power). Among scratch neural models, \texttt{M4} leads with random embeddings (65.50\% / 69.82\%), and \texttt{M3 + GloVe 100d} reaches the highest neural score overall (\textbf{66.50\%} / \textbf{70.04\%}). None of the scratch neural models beat \texttt{B0} overall ($-$2.68 pp orientation; $-$3.10 pp power), because \texttt{B0} reads untruncated speeches and weights 200,000 exact unigrams and bigrams, whereas scratch neural models learn over 3 million dense parameters from 16,500--18,700 training speeches.
+    \item \textbf{RQ2 (Attention: accuracy vs interpretability):} Attention strongly improves \textbf{both}. Adding additive attention (\texttt{M2} $\rightarrow$ \texttt{M3}) yields the largest single gain: \textbf{+6.31 pp} on orientation (58.79\% $\rightarrow$ 65.10\%) and \textbf{+5.24 pp} on power (64.53\% $\rightarrow$ 69.77\%). Without attention, \texttt{M2} loses mid-speech evidence across 512 tokens. Attention also exposes concrete political terms (\texttt{climate}, \texttt{cuts}, \texttt{entrepreneurs}, \texttt{minister}, \texttt{government}, \texttt{coalition}).
+    \item \textbf{RQ3 (Sentence hierarchy on long speeches):} \textbf{Yes, especially on long speeches and training speed.} Overall, \texttt{M4} slightly beats \texttt{M3} on orientation (+0.40 pp) and ties \texttt{M3} on power (+0.05 pp), while training \textbf{twice as fast per epoch} (16.8--17.7 s vs 33.8--38.1 s). On long speeches, \texttt{M4} beats \texttt{M3} in the upper orientation quartiles (\texttt{Q3}: 67.65\% vs 64.58\%; \texttt{Q4}: 66.50\% vs 65.99\%) and beats \texttt{M3} by \textbf{+2.55 pp} in the longest power quartile (\texttt{Q4} $>$ 706 words: 71.54\% vs 68.99\%).
+    \item \textbf{RQ4 (Effect of GloVe initialization):} GloVe 100d raises \texttt{M3} by \textbf{+1.40 pp} on orientation (65.10\% $\rightarrow$ 66.50\%) and \textbf{+0.27 pp} on power (69.77\% $\rightarrow$ 70.04\%), while halving seed standard deviation on both tasks. Ideology gains more because left-vs-right debate spans broad policy topics where pretrained word similarities help, whereas power relies heavily on frequent parliamentary role terms already seen often in training.
+    \item \textbf{RQ5 (Power vs ideology difficulty):} \textbf{Power is consistently easier to predict than ideology across every model} by \textbf{+3.54 to +5.76 pp}. Governing vs opposition roles carry clear cross-country institutional cues (\texttt{minister}, \texttt{government}, \texttt{coalition}, \texttt{agreement}), whereas left-vs-right boundaries vary across multi-party parliaments such as the Netherlands and Denmark. Slightly larger and more balanced training data on power also helps.
 \end{enumerate}
 
 % ============================================================================
-% H. REFERENCES
-% ============================================================================
-\reportsec{H. References}
+\begin{thebibliography}{10}
 
-\reportsub{Task and Data}
-{\small
-\begin{enumerate}[leftmargin=1.8em, itemsep=1.5pt, topsep=1pt]
-    \item Kiesel, J., \c{C}\"{o}ltekin, \c{C}., Heinrich, M., Fr\"{o}be, M., Alshomary, M., et al. (2024). Overview of Touch\'{e} 2024: Argumentation Systems (Extended Version). \textit{Working Notes of CLEF 2024}, CEUR Workshop Proceedings, Vol. 3740. \url{https://ceur-ws.org/Vol-3740/paper-322.pdf}
-    \item \c{C}\"{o}ltekin, \c{C}., Kopp, M., Meden, K., Morkevi\v{c}ius, V., Ljube\v{s}i\'{c}, N., \& Erjavec, T. (2024). Multilingual Power and Ideology Identification in the Parliament: a Reference Dataset and Simple Baselines. \textit{arXiv:2405.07363}. \url{https://arxiv.org/abs/2405.07363}
-    \item Morkevi\v{c}ius, V., \c{C}\"{o}ltekin, \c{C}., Ljube\v{s}i\'{c}, N., Meden, K., Kopp, M., \& Erjavec, T. (2024). Training data for the shared task Ideology and Power Identification in Parliamentary Debates (2024) [Data set]. Zenodo. \url{https://doi.org/10.5281/zenodo.10450641}
-    \item Gerber, C. (2024). gerber at Touch\'{e}: Ideology and Power Identification in Parliamentary Debates 2024. \textit{Working Notes of CLEF 2024}, CEUR Workshop Proceedings, Vol. 3740. \url{https://ceur-ws.org/Vol-3740/paper-325.pdf}
-\end{enumerate}
+\bibitem{kiesel2024}
+J.~Kiesel, \c{C}.~\c{C}\"{o}ltekin, M.~Heinrich, M.~Fr\"{o}be, M.~Alshomary \emph{et~al.}, ``Overview of Touch\'{e} 2024: Argumentation systems (extended version),'' in \emph{Working Notes of CLEF 2024}, CEUR Workshop Proceedings, vol.~3740, 2024. [Online]. Available: \url{https://ceur-ws.org/Vol-3740/paper-322.pdf}
 
-\reportsub{Models and Theory}
-\begin{enumerate}[leftmargin=1.8em, itemsep=1.5pt, topsep=1pt, resume]
-    \item Kim, Y. (2014). Convolutional Neural Networks for Sentence Classification. \textit{Proceedings of EMNLP 2014}, 1746--1751. \url{https://arxiv.org/abs/1408.5882}
-    \item Hochreiter, S., \& Schmidhuber, J. (1997). Long Short-Term Memory. \textit{Neural Computation}, 9(8), 1735--1780.
-    \item Cho, K., van Merri\"{e}nboer, B., Gulcehre, C., Bahdanau, D., Bougares, F., Schwenk, H., \& Bengio, Y. (2014). Learning Phrase Representations using RNN Encoder--Decoder for Statistical Machine Translation. \textit{Proceedings of EMNLP 2014}, 1724--1734. \url{https://arxiv.org/abs/1406.1078}
-    \item Bahdanau, D., Cho, K., \& Bengio, Y. (2015). Neural Machine Translation by Jointly Learning to Align and Translate. \textit{ICLR 2015}. \url{https://arxiv.org/abs/1409.0473}
-    \item Yang, Z., Yang, D., Dyer, C., He, X., Smola, A., \& Hovy, E. (2016). Hierarchical Attention Networks for Document Classification. \textit{Proceedings of NAACL-HLT 2016}, 1480--1489.
-    \item Pennington, J., Socher, R., \& Manning, C. (2014). GloVe: Global Vectors for Word Representation. \textit{Proceedings of EMNLP 2014}, 1532--1543.
-\end{enumerate}
-}
+\bibitem{coltekin2024}
+\c{C}.~\c{C}\"{o}ltekin, M.~Kopp, K.~Meden, V.~Morkevi\v{c}ius, N.~Ljube\v{s}i\'{c}, and T.~Erjavec, ``Multilingual power and ideology identification in the parliament: A reference dataset and simple baselines,'' \emph{arXiv preprint arXiv:2405.07363}, 2024.
+
+\bibitem{morkevicius2024}
+V.~Morkevi\v{c}ius, \c{C}.~\c{C}\"{o}ltekin, N.~Ljube\v{s}i\'{c}, K.~Meden, M.~Kopp, and T.~Erjavec, ``Training data for the shared task Ideology and Power Identification in Parliamentary Debates (2024),'' Zenodo, 2024. [Online]. Available: \url{https://doi.org/10.5281/zenodo.10450641}
+
+\bibitem{gerber2024}
+C.~Gerber, ``gerber at Touch\'{e}: Ideology and power identification in parliamentary debates 2024,'' in \emph{Working Notes of CLEF 2024}, CEUR Workshop Proceedings, vol.~3740, 2024. [Online]. Available: \url{https://ceur-ws.org/Vol-3740/paper-325.pdf}
+
+\bibitem{kim2014}
+Y.~Kim, ``Convolutional neural networks for sentence classification,'' in \emph{Proc. EMNLP}, 2014, pp.~1746--1751.
+
+\bibitem{hochreiter1997}
+S.~Hochreiter and J.~Schmidhuber, ``Long short-term memory,'' \emph{Neural Computation}, vol.~9, no.~8, pp.~1735--1780, 1997.
+
+\bibitem{cho2014}
+K.~Cho, B.~van Merri\"{e}nboer, C.~Gulcehre, D.~Bahdanau, F.~Bougares, H.~Schwenk, and Y.~Bengio, ``Learning phrase representations using RNN encoder--decoder for statistical machine translation,'' in \emph{Proc. EMNLP}, 2014, pp.~1724--1734.
+
+\bibitem{bahdanau2015}
+D.~Bahdanau, K.~Cho, and Y.~Bengio, ``Neural machine translation by jointly learning to align and translate,'' in \emph{Proc. ICLR}, 2015.
+
+\bibitem{yang2016}
+Z.~Yang, D.~Yang, C.~Dyer, X.~He, A.~Smola, and E.~Hovy, ``Hierarchical attention networks for document classification,'' in \emph{Proc. NAACL-HLT}, 2016, pp.~1480--1489.
+
+\bibitem{pennington2014}
+J.~Pennington, R.~Socher, and C.~Manning, ``GloVe: Global vectors for word representation,'' in \emph{Proc. EMNLP}, 2014, pp.~1532--1543.
+
+\end{thebibliography}
 
 \end{document}
